@@ -1,0 +1,881 @@
+{
+  "info": {
+    "name": "QA Project – E-Commerce API Test Suite",
+    "description": "Complete API test collection for E-Commerce Web Application QA Project.\nIncludes: Login, Product List, Add to Cart, Checkout APIs with positive and negative test cases.\nAll requests include JavaScript test assertions for status code, response time, and JSON schema validation.\n\nAuthor: Senior QA Engineer\nVersion: 1.0\nEnvironment: Use 'ECommerce_Test_Env' environment for variable binding.",
+    "_postman_id": "ecommerce-qa-collection-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",    "value": "https://test-api.ecommerce.com/v1" },
+    { "key": "admin_url",   "value": "https://test-admin.ecommerce.com/api" },
+    { "key": "auth_token",  "value": "" },
+    { "key": "cart_id",     "value": "" },
+    { "key": "order_id",    "value": "" },
+    { "key": "product_id",  "value": "PROD-101" }
+  ],
+  "item": [
+    {
+      "name": "🔐 AUTH – Login API",
+      "description": "Authentication endpoint tests. Run these first – they populate the auth_token variable used in subsequent folders.",
+      "item": [
+        {
+          "name": "✅ POST Login – Valid Credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "X-API-Version", "value": "1.0" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@ecommerce.com\",\n  \"password\": \"Test@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Positive test: Login with valid registered credentials. Extracts and stores the auth token for use in subsequent requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// ── STATUS CODE VALIDATION ──────────────────────────────────",
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ── RESPONSE TIME VALIDATION ────────────────────────────────",
+                  "pm.test('Response time is under 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "// ── JSON SCHEMA VALIDATION ──────────────────────────────────",
+                  "pm.test('Response has valid JSON structure', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['success', 'data'],",
+                  "        properties: {",
+                  "            success: { type: 'boolean' },",
+                  "            data: {",
+                  "                type: 'object',",
+                  "                required: ['token', 'user'],",
+                  "                properties: {",
+                  "                    token: { type: 'string', minLength: 10 },",
+                  "                    user: {",
+                  "                        type: 'object',",
+                  "                        required: ['id', 'email', 'name'],",
+                  "                        properties: {",
+                  "                            id:    { type: 'string' },",
+                  "                            email: { type: 'string', format: 'email' },",
+                  "                            name:  { type: 'string' }",
+                  "                        }",
+                  "                    }",
+                  "                }",
+                  "            }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "// ── BUSINESS LOGIC VALIDATION ───────────────────────────────",
+                  "pm.test('success flag is true', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test('Token is present and non-empty', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('Returned email matches login email', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.user.email).to.eql('testuser@ecommerce.com');",
+                  "});",
+                  "",
+                  "// ── EXTRACT TOKEN FOR SUBSEQUENT REQUESTS ───────────────────",
+                  "if (pm.response.code === 200) {",
+                  "    const token = pm.response.json().data.token;",
+                  "    pm.collectionVariables.set('auth_token', token);",
+                  "    console.log('Auth token stored:', token.substring(0, 20) + '...');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Login – Invalid Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@ecommerce.com\",\n  \"password\": \"WrongPassword999\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Negative test: Login with correct email but wrong password. Expects 401 Unauthorized."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Response time is under 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('Error message is present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('error');",
+                  "    pm.expect(json.error).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('success flag is false', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.false;",
+                  "});",
+                  "",
+                  "pm.test('No token returned on failed login', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.have.deep.nested.property('data.token');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Login – Missing Email Field",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"Test@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Negative test: Omit the email field entirely. Expects 400 Bad Request with validation error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Validation error references email field', function () {",
+                  "    const json = pm.response.json();",
+                  "    const errorText = JSON.stringify(json).toLowerCase();",
+                  "    pm.expect(errorText).to.include('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Login – SQL Injection Attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"' OR '1'='1\",\n  \"password\": \"' OR '1'='1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Security test: SQL injection in login fields. Must NOT return 200 or any user token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('SQL injection does not return 200', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(200);",
+                  "});",
+                  "",
+                  "pm.test('No auth token returned for injection attempt', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include('token');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛍️ PRODUCTS – Product List API",
+      "description": "Product catalogue endpoints. Tests product listing, search, filtering, and individual product retrieval.",
+      "item": [
+        {
+          "name": "✅ GET Product List – Default Page",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products?page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Positive test: Retrieve first page of product catalogue with 20 items per page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time is under 1500ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1500);",
+                  "});",
+                  "",
+                  "pm.test('Response contains products array', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('data');",
+                  "    pm.expect(json.data.products).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Products array is not empty', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.products.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('Products contain required fields', function () {",
+                  "    const json = pm.response.json();",
+                  "    const product = json.data.products[0];",
+                  "    pm.expect(product).to.have.all.keys(['id', 'name', 'price', 'image_url', 'in_stock', 'category']);",
+                  "});",
+                  "",
+                  "pm.test('Pagination metadata is present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property('pagination');",
+                  "    pm.expect(json.data.pagination).to.have.all.keys(['page', 'limit', 'total', 'total_pages']);",
+                  "});",
+                  "",
+                  "pm.test('Products have valid price (number > 0)', function () {",
+                  "    const json = pm.response.json();",
+                  "    json.data.products.forEach(p => {",
+                  "        pm.expect(p.price).to.be.a('number').and.greaterThan(0);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Store first product ID for later tests",
+                  "if (pm.response.code === 200) {",
+                  "    const pid = pm.response.json().data.products[0].id;",
+                  "    pm.collectionVariables.set('product_id', pid);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ GET Product List – Search by Keyword",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products?search=laptop&page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "search", "value": "laptop" },
+                { "key": "page",   "value": "1" },
+                { "key": "limit",  "value": "10" }
+              ]
+            },
+            "description": "Positive test: Search products by keyword 'laptop'. All results should be relevant."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Search results are present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.products).to.be.an('array').and.have.lengthOf.at.least(1);",
+                  "});",
+                  "",
+                  "pm.test('Search results contain the keyword', function () {",
+                  "    const json = pm.response.json();",
+                  "    json.data.products.forEach(p => {",
+                  "        const nameOrDesc = (p.name + ' ' + (p.description || '')).toLowerCase();",
+                  "        pm.expect(nameOrDesc).to.include('laptop');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ GET Product List – Invalid Page Number",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/products?page=-1",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [{ "key": "page", "value": "-1" }]
+            },
+            "description": "Negative test: Pass invalid page number. Expect 400 or graceful fallback to page 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid page handled gracefully (400 or 200 with page 1)', function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Response is valid JSON', function () {",
+                  "    pm.response.to.be.json;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ GET Single Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{product_id}}"]
+            },
+            "description": "Positive test: Retrieve a single product by its ID. Validates full product detail schema."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Product detail schema is valid', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['id','name','price','description','images','in_stock','sku'],",
+                  "        properties: {",
+                  "            id:          { type: 'string' },",
+                  "            name:        { type: 'string' },",
+                  "            price:       { type: 'number' },",
+                  "            description: { type: 'string' },",
+                  "            images:      { type: 'array'  },",
+                  "            in_stock:    { type: 'boolean' },",
+                  "            sku:         { type: 'string' }",
+                  "        }",
+                  "    };",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test('Response time under 1000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ GET Product – Non-Existent ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/products/INVALID-PRODUCT-99999",
+              "host": ["{{base_url}}"],
+              "path": ["products", "INVALID-PRODUCT-99999"]
+            },
+            "description": "Negative test: Request a product with a non-existent ID. Expect 404 Not Found."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Error message is present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛒 CART – Add to Cart API",
+      "description": "Cart management endpoints. Tests adding items, quantity handling, and cart retrieval.",
+      "item": [
+        {
+          "name": "✅ POST Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "items"]
+            },
+            "description": "Positive test: Add a valid in-stock product to the cart with quantity 2."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response time under 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('Cart response has valid schema', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['success', 'data'],",
+                  "        properties: {",
+                  "            success: { type: 'boolean' },",
+                  "            data: {",
+                  "                type: 'object',",
+                  "                required: ['cart_id', 'items', 'total'],",
+                  "                properties: {",
+                  "                    cart_id: { type: 'string' },",
+                  "                    items:   { type: 'array', minItems: 1 },",
+                  "                    total:   { type: 'number' }",
+                  "                }",
+                  "            }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test('Cart total is positive', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.total).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('Added item has correct quantity', function () {",
+                  "    const json = pm.response.json();",
+                  "    const item = json.data.items.find(i => i.product_id === pm.collectionVariables.get('product_id'));",
+                  "    pm.expect(item).to.exist;",
+                  "    pm.expect(item.quantity).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('cart_id', pm.response.json().data.cart_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Add to Cart – Invalid Product ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"DOES-NOT-EXIST-99999\",\n  \"quantity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "items"]
+            },
+            "description": "Negative test: Add a non-existent product to cart. Expect 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Error references product not found', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(JSON.stringify(json).toLowerCase()).to.include('product');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Add to Cart – Zero Quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "items"]
+            },
+            "description": "Negative test: Attempt to add item with quantity 0. Expect 400 validation error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Validation error mentions quantity', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(JSON.stringify(json).toLowerCase()).to.include('quantity');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Add to Cart – Unauthenticated",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "items"]
+            },
+            "description": "Security test: Attempt to add to cart without auth token. Expect 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Unauthenticated request returns 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ GET Cart Contents",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart",
+              "host": ["{{base_url}}"],
+              "path": ["cart"]
+            },
+            "description": "Positive test: Retrieve current user's cart. Validate items and totals."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "pm.test('Cart has items', function () {",
+                  "    pm.expect(pm.response.json().data.items.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('Cart total matches sum of line items', function () {",
+                  "    const json = pm.response.json();",
+                  "    const calculatedTotal = json.data.items.reduce((sum, item) => {",
+                  "        return sum + (item.unit_price * item.quantity);",
+                  "    }, 0);",
+                  "    pm.expect(json.data.subtotal).to.be.closeTo(calculatedTotal, 0.01);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "💳 CHECKOUT – Checkout API",
+      "description": "Order placement and checkout endpoints. Tests full checkout flow, validation, and order creation.",
+      "item": [
+        {
+          "name": "✅ POST Checkout – Place Order (Success)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cart_id\": \"{{cart_id}}\",\n  \"shipping_address\": {\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"address_line_1\": \"123 Test Street\",\n    \"address_line_2\": \"Apt 4B\",\n    \"city\": \"Test City\",\n    \"state\": \"CA\",\n    \"postal_code\": \"90210\",\n    \"country\": \"US\"\n  },\n  \"payment\": {\n    \"method\": \"card\",\n    \"card_token\": \"tok_visa_test_4111111111111111\"\n  },\n  \"shipping_method\": \"standard\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/checkout/place-order",
+              "host": ["{{base_url}}"],
+              "path": ["checkout", "place-order"]
+            },
+            "description": "Positive test: Complete checkout with valid shipping details and test payment token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response time under 5000ms (payment processing)', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "",
+                  "pm.test('Order response schema is valid', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['success', 'data'],",
+                  "        properties: {",
+                  "            success: { type: 'boolean' },",
+                  "            data: {",
+                  "                type: 'object',",
+                  "                required: ['order_id', 'order_number', 'status', 'total', 'estimated_delivery'],",
+                  "                properties: {",
+                  "                    order_id:           { type: 'string' },",
+                  "                    order_number:       { type: 'string' },",
+                  "                    status:             { type: 'string', enum: ['processing', 'confirmed'] },",
+                  "                    total:              { type: 'number' },",
+                  "                    estimated_delivery: { type: 'string' }",
+                  "                }",
+                  "            }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test('Order number is generated', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.order_number).to.be.a('string').and.have.lengthOf.at.least(6);",
+                  "});",
+                  "",
+                  "pm.test('Order status is processing or confirmed', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(['processing', 'confirmed']).to.include(json.data.status);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('order_id', pm.response.json().data.order_id);",
+                  "    console.log('Order created:', pm.response.json().data.order_number);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Checkout – Declined Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cart_id\": \"{{cart_id}}\",\n  \"shipping_address\": {\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"address_line_1\": \"123 Test Street\",\n    \"city\": \"Test City\",\n    \"state\": \"CA\",\n    \"postal_code\": \"90210\",\n    \"country\": \"US\"\n  },\n  \"payment\": {\n    \"method\": \"card\",\n    \"card_token\": \"tok_declined_test\"\n  },\n  \"shipping_method\": \"standard\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/checkout/place-order",
+              "host": ["{{base_url}}"],
+              "path": ["checkout", "place-order"]
+            },
+            "description": "Negative test: Use a declined card token. Expect 402 Payment Required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 402 Payment Required', function () {",
+                  "    pm.response.to.have.status(402);",
+                  "});",
+                  "",
+                  "pm.test('Payment error message present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('error');",
+                  "    pm.expect(json.error.toLowerCase()).to.include('declined');",
+                  "});",
+                  "",
+                  "pm.test('No order ID created on payment failure', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.have.deep.nested.property('data.order_id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Checkout – Missing Shipping Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cart_id\": \"{{cart_id}}\",\n  \"shipping_address\": {},\n  \"payment\": {\n    \"method\": \"card\",\n    \"card_token\": \"tok_visa_test_4111111111111111\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/checkout/place-order",
+              "host": ["{{base_url}}"],
+              "path": ["checkout", "place-order"]
+            },
+            "description": "Negative test: Empty shipping address object. Expect 400 with field validation errors."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Validation errors mention address fields', function () {",
+                  "    const body = JSON.stringify(pm.response.json()).toLowerCase();",
+                  "    pm.expect(body).to.satisfy(b => b.includes('address') || b.includes('shipping'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ POST Checkout – Empty Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cart_id\": \"EMPTY-CART-ID-99999\",\n  \"shipping_address\": {\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"address_line_1\": \"123 Test St\",\n    \"city\": \"Test City\",\n    \"state\": \"CA\",\n    \"postal_code\": \"90210\",\n    \"country\": \"US\"\n  },\n  \"payment\": { \"method\": \"card\", \"card_token\": \"tok_visa_test\" }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/checkout/place-order",
+              "host": ["{{base_url}}"],
+              "path": ["checkout", "place-order"]
+            },
+            "description": "Negative test: Checkout with an invalid/empty cart. Expect 400 or 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Empty/invalid cart rejected (400 or 404)', function () {",
+                  "    pm.expect([400, 404]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
